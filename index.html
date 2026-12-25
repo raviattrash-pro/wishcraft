@@ -1285,9 +1285,13 @@
             <input id="vid-in" type="file" accept="video/*" class="hidden" />
           </label>
         </div>
-        <div id="vid-frame" class="gallery-frame aspect-video w-full flex flex-col items-center justify-center text-center p-8">
-          <p class="serif italic text-lg text-[#d6cec3]">Place your personal film here.</p>
-          <p class="text-xs text-[#7c746c] mt-2">Supports MP4 or WebM directly from your device.</p>
+        <div id="vid-frame" class="gallery-frame w-full p-4 sm:p-6 flex flex-col items-center justify-center gap-4 bg-[#0d0b09]">
+          <div class="w-full max-w-[340px] h-[520px] overflow-hidden border border-[#c9a66b]/35 bg-black">
+            <iframe src="https://www.instagram.com/reel/DhUOatoKzEP/embed/" title="Birthday Instagram Reel" class="w-full h-full border-0" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>
+          </div>
+          <a href="https://www.instagram.com/reels/DhUOatoKzEP/" target="_blank" rel="noopener noreferrer" class="text-[11px] uppercase tracking-[0.18em] text-[#c9a66b] hover:text-[#e9d5b1] border-b border-[#c9a66b]/45 pb-0.5">
+            Open Reel on Instagram →
+          </a>
         </div>
       </div>
 
@@ -2970,7 +2974,14 @@
       if (initData.vid) {
         if ($("in-vid")) $("in-vid").value = initData.vid;
         const vf = $("vid-frame");
-        if (vf) { vf.className = "gallery-frame aspect-video w-full overflow-hidden bg-black"; vf.innerHTML = `<video src="${initData.vid}" controls class="w-full h-full object-contain"></video>`; }
+        const igM = initData.vid.match(/instagram\.com\/reels?\/([A-Za-z0-9_-]+)/i);
+        if (vf && igM) {
+          vf.className = "gallery-frame w-full p-4 sm:p-6 flex flex-col items-center justify-center gap-4 bg-[#0d0b09]";
+          vf.innerHTML = `<div class="w-full max-w-[340px] h-[520px] overflow-hidden border border-[#c9a66b]/35 bg-black"><iframe src="https://www.instagram.com/reel/${igM[1]}/embed/" title="Shared Instagram Reel" class="w-full h-full border-0" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div><a href="${initData.vid}" target="_blank" rel="noopener noreferrer" class="text-[11px] uppercase tracking-[0.18em] text-[#c9a66b] hover:text-[#e9d5b1] border-b border-[#c9a66b]/45 pb-0.5">Open Reel on Instagram →</a>`;
+        } else if (vf) {
+          vf.className = "gallery-frame aspect-video w-full overflow-hidden bg-black";
+          vf.innerHTML = `<video src="${initData.vid}" controls class="w-full h-full object-contain"></video>`;
+        }
       }
       if (initData.aud) {
         if ($("in-aud")) $("in-aud").value = initData.aud;
