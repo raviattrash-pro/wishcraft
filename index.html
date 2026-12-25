@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>For Aanya — A Private Keepsake</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
   <style>
     :root {
       --bg: #0b0908;
@@ -21,7 +22,7 @@
       --ease: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    html, body {
+    html {
       scroll-behavior: smooth;
       max-width: 100%;
       overflow-x: hidden;
@@ -30,6 +31,10 @@
     }
 
     body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg);
+      color: var(--text);
       padding-bottom: env(safe-area-inset-bottom);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-image:
@@ -37,15 +42,10 @@
         radial-gradient(700px circle at 85% 40%, rgba(201, 166, 107, 0.07), transparent 58%);
     }
 
-    /* Subtle analog film grain */
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 60;
-      opacity: 0.032;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    /* Skip off-screen layout/paint on initial open for instant load & smooth scroll */
+    main > section:not(:first-of-type) {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 600px;
     }
 
     .serif {
@@ -229,7 +229,8 @@
       justify-content: center;
       padding: 24px;
       perspective: 1400px;
-      transition: opacity 900ms var(--ease), visibility 900ms var(--ease);
+      will-change: opacity, transform;
+      transition: opacity 650ms var(--ease), visibility 650ms var(--ease);
     }
     #folio-gate.opened {
       opacity: 0;
@@ -2659,10 +2660,37 @@
       })}`;
     }
 
-    // Scroll progress bar
+    // Async image decoding & viewport-aware canvas loop helper for 60fps smoothness
+    document.querySelectorAll("img").forEach((im, idx) => { im.decoding = "async"; if (idx > 2 && !im.loading) im.loading = "lazy"; });
+    function visLoop(el, step) {
+      let on = false, raf = 0;
+      const tick = () => {
+        if (!on || document.hidden) { raf = 0; return; }
+        step();
+        raf = requestAnimationFrame(tick);
+      };
+      const obs = new IntersectionObserver((es) => {
+        on = es[0]?.isIntersecting || false;
+        if (on && !raf && !document.hidden) raf = requestAnimationFrame(tick);
+        else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; }
+      }, { rootMargin: "120px" });
+      obs.observe(el);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && raf) { cancelAnimationFrame(raf); raf = 0; }
+        else if (!document.hidden && on && !raf) raf = requestAnimationFrame(tick);
+      });
+    }
+
+    // Scroll progress bar (rAF-throttled)
+    let pTick = false;
     addEventListener("scroll", () => {
-      const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-      $("progress").style.width = `${Math.min(100, (scrollY / max) * 100)}%`;
+      if (pTick) return;
+      pTick = true;
+      requestAnimationFrame(() => {
+        pTick = false;
+        const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+        $("progress").style.width = `${Math.min(100, (scrollY / max) * 100)}%`;
+      });
     }, { passive: true });
 
     // Reveal observer (non-blocking fallback keeps all sections visible on mobile)
@@ -3457,14 +3485,20 @@
     ["in-to", "in-from"].forEach((id) => { if ($(id)) $(id).addEventListener("input", syncGrowwNames); });
     syncGrowwNames();
 
-    // Scroll-linked eclipse corona glow on #gw-orb
+    // Scroll-linked eclipse corona glow on #gw-orb (rAF-throttled)
     const ecStage = $("gw-eclipse-stage"), ecOrb = $("gw-orb");
     if (ecStage && ecOrb) {
+      let ecTick = false;
       addEventListener("scroll", () => {
-        const r = ecStage.getBoundingClientRect();
-        const mid = Math.max(0, Math.min(1, 1 - Math.abs(r.top + r.height / 2 - innerHeight / 2) / (innerHeight * 0.85)));
-        ecOrb.style.setProperty("--ec-glow", (0.25 + mid * 0.7).toFixed(2));
-        ecOrb.style.transform = `scale(${(0.94 + mid * 0.08).toFixed(3)})`;
+        if (ecTick) return;
+        ecTick = true;
+        requestAnimationFrame(() => {
+          ecTick = false;
+          const r = ecStage.getBoundingClientRect();
+          const mid = Math.max(0, Math.min(1, 1 - Math.abs(r.top + r.height / 2 - innerHeight / 2) / (innerHeight * 0.85)));
+          ecOrb.style.setProperty("--ec-glow", (0.25 + mid * 0.7).toFixed(2));
+          ecOrb.style.transform = `scale(${(0.94 + mid * 0.08).toFixed(3)})`;
+        });
       }, { passive: true });
     }
     // === LUXURY 3D ATELIER JS ===
@@ -3489,11 +3523,10 @@
     const glc = $("at-globe"), glx = glc.getContext("2d");
     const glF = Array.from({ length: 24 }, () => ({ x: Math.random() * 128, y: Math.random() * 128, vx: (Math.random() - 0.5) * 0.5, vy: 0.35 + Math.random() * 0.5, r: 1.2 + Math.random() * 1.4 }));
     let glB = 1;
-    (function stepGl() {
+    visLoop(glc, () => {
       glx.clearRect(0, 0, 128, 128); glB = Math.max(1, glB * 0.985);
       glF.forEach((f) => { f.x += f.vx * glB; f.y += f.vy * glB; if (f.y > 130) { f.y = -2; f.x = Math.random() * 128; } glx.fillStyle = "#e6c993"; glx.globalAlpha = 0.7; glx.beginPath(); glx.arc(f.x, f.y, f.r, 0, Math.PI * 2); glx.fill(); });
-      requestAnimationFrame(stepGl);
-    })();
+    });
     $("at-gl-btn").addEventListener("click", () => { glB = 5.5; });
 
     // 6. Vinyl Turntable
@@ -3503,11 +3536,11 @@
     const sC = $("at-stars"), sX = sC.getContext("2d"); let sN = 0, sM = [], sPts = [];
     const fitC = (el, h) => { const r = el.getBoundingClientRect(); el.width = Math.max(220, r.width); el.height = h; };
     fitC(sC, 160);
-    (function lpS() { sX.clearRect(0, 0, sC.width, sC.height); sPts.forEach((p) => { sX.fillStyle = "#e9d5b1"; sX.beginPath(); sX.arc(p.x, p.y, 1.8, 0, Math.PI * 2); sX.fill(); }); sM = sM.filter((m) => m.l > 0); sM.forEach((m) => { m.x += 7; m.y += 3; m.l -= 0.03; sX.strokeStyle = `rgba(233,213,177,${m.l})`; sX.beginPath(); sX.moveTo(m.x, m.y); sX.lineTo(m.x - 42, m.y - 18); sX.stroke(); }); requestAnimationFrame(lpS); })();
+    visLoop(sC, () => { sX.clearRect(0, 0, sC.width, sC.height); sPts.forEach((p) => { sX.fillStyle = "#e9d5b1"; sX.beginPath(); sX.arc(p.x, p.y, 1.8, 0, Math.PI * 2); sX.fill(); }); sM = sM.filter((m) => m.l > 0); sM.forEach((m) => { m.x += 7; m.y += 3; m.l -= 0.03; sX.strokeStyle = `rgba(233,213,177,${m.l})`; sX.beginPath(); sX.moveTo(m.x, m.y); sX.lineTo(m.x - 42, m.y - 18); sX.stroke(); }); });
     sC.addEventListener("click", (e) => { const r = sC.getBoundingClientRect(), x = (e.clientX - r.left) * (sC.width / r.width), y = (e.clientY - r.top) * (sC.height / r.height); sN++; $("at-st-cnt").textContent = sN; sPts.push({ x, y }); sM.push({ x: x - 60, y: y - 24, l: 1 }); });
 
     const lC = $("at-lanterns"), lX = lC.getContext("2d"); let lN = 0, lArr = []; fitC(lC, 160);
-    (function lpL() { lX.clearRect(0, 0, lC.width, lC.height); lArr = lArr.filter((l) => l.y > -24); lArr.forEach((l) => { l.y -= l.v; lX.fillStyle = "rgba(201,166,107,0.22)"; lX.beginPath(); lX.arc(l.x, l.y, 14, 0, Math.PI * 2); lX.fill(); lX.fillStyle = "#e9d5b1"; lX.fillRect(l.x - 5, l.y - 7, 10, 14); }); requestAnimationFrame(lpL); })();
+    visLoop(lC, () => { lX.clearRect(0, 0, lC.width, lC.height); lArr = lArr.filter((l) => l.y > -24); lArr.forEach((l) => { l.y -= l.v; lX.fillStyle = "rgba(201,166,107,0.22)"; lX.beginPath(); lX.arc(l.x, l.y, 14, 0, Math.PI * 2); lX.fill(); lX.fillStyle = "#e9d5b1"; lX.fillRect(l.x - 5, l.y - 7, 10, 14); }); });
     lC.addEventListener("click", (e) => { const r = lC.getBoundingClientRect(); lN++; $("at-ln-cnt").textContent = lN; lArr.push({ x: (e.clientX - r.left) * (lC.width / r.width), y: lC.height - 8, v: 0.7 + Math.random() * 0.5 }); });
 
     const kC = $("at-kal"), kX = kC.getContext("2d"); fitC(kC, 160);
@@ -4272,7 +4305,7 @@
     // 1. Whisper a Secret Wish (Voice-to-Lantern)
     const slC = $("sr-lantern-cvs"), slX = slC.getContext("2d");
     let srLanterns = [{ x: 70, y: 92, vy: 0.25, label: "Warmth" }, { x: 168, y: 60, vy: 0.2, label: "Always" }];
-    function drawSrLanterns() {
+    visLoop(slC, () => {
       slX.clearRect(0, 0, slC.width, slC.height);
       srLanterns.forEach((l) => {
         l.y -= l.vy;
@@ -4286,9 +4319,7 @@
         slX.fillRect(l.x - 5, l.y - 6, 10, 12);
         if (l.label) { slX.fillStyle = "rgba(233,213,177,0.75)"; slX.font = "italic 9px Georgia"; slX.textAlign = "center"; slX.fillText(l.label.slice(0, 14), l.x, l.y + 19); }
       });
-      requestAnimationFrame(drawSrLanterns);
-    }
-    drawSrLanterns();
+    });
     function launchWishLantern(txt) {
       srLanterns.push({ x: 30 + Math.random() * 180, y: slC.height - 8, vy: 0.35 + Math.random() * 0.25, label: txt || "Wish" });
       if (srLanterns.length > 10) srLanterns.shift();
@@ -4415,7 +4446,7 @@
     const ttC = $("sr-tilt-cvs"), ttX = ttC.getContext("2d");
     let ttG = { x: 0, y: -0.25 };
     const ttPts = Array.from({ length: 28 }, () => ({ x: Math.random() * 320, y: Math.random() * 140, r: 1.5 + Math.random() * 3, vx: (Math.random() - 0.5) * 0.6, vy: -0.3 - Math.random() * 0.4 }));
-    function stepTilt() {
+    visLoop(ttC, () => {
       ttX.clearRect(0, 0, ttC.width, ttC.height);
       ttPts.forEach((p) => {
         p.vx += ttG.x * 0.04; p.vy += ttG.y * 0.04;
@@ -4426,9 +4457,7 @@
         ttX.fillStyle = "rgba(233,213,177,0.72)";
         ttX.beginPath(); ttX.arc(p.x, p.y, p.r, 0, Math.PI * 2); ttX.fill();
       });
-      requestAnimationFrame(stepTilt);
-    }
-    stepTilt();
+    });
     ttC.addEventListener("pointermove", (e) => {
       const r = ttC.getBoundingClientRect();
       ttG.x = ((e.clientX - r.left) / r.width - 0.5) * 2.2;
@@ -4612,7 +4641,8 @@
     const wtC = $("s2-water"), wtX = wtC.getContext("2d");
     const wProms = ["Always listen.", "Stay gentle.", "Choose us.", "Keep laughing.", "Never rush home."];
     let ripples = [], wpIdx = 0;
-    function stepWater() {
+    visLoop(wtC, () => {
+      if (!ripples.length) return;
       wtX.fillStyle = "rgba(7,9,13,0.18)";
       wtX.fillRect(0, 0, wtC.width, wtC.height);
       ripples.forEach((rp) => {
@@ -4622,9 +4652,8 @@
         wtX.beginPath(); wtX.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); wtX.stroke();
       });
       ripples = ripples.filter((rp) => rp.a > 0.04);
-      requestAnimationFrame(stepWater);
-    }
-    stepWater();
+      if (!ripples.length) wtX.clearRect(0, 0, wtC.width, wtC.height);
+    });
     wtC.addEventListener("pointerdown", (e) => {
       const r = wtC.getBoundingClientRect();
       ripples.push({ x: ((e.clientX - r.left) / r.width) * wtC.width, y: ((e.clientY - r.top) / r.height) * wtC.height, r: 4, a: 0.9 });
