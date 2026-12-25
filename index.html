@@ -2800,29 +2800,44 @@
 
     // Gentle Soundtrack Player (Built-in soft piano chords or user MP3)
     let actx = null, playing = false, tm = null, customAud = null;
+    function ensureActx() {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume().catch(() => {});
+      return actx;
+    }
+    ["pointerdown", "keydown"].forEach((ev) => document.addEventListener(ev, () => { if (actx && actx.state === "suspended") actx.resume().catch(() => {}); }, { passive: true }));
     const CHORDS = [[261.6, 329.6, 392.0], [220.0, 261.6, 329.6], [174.6, 220.0, 261.6], [196.0, 246.9, 293.7]];
     let ci = 0;
     function playChord() {
       if (!playing || customAud) return;
-      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-      CHORDS[ci % CHORDS.length].forEach((freq) => {
+      ensureActx();
+      const now = actx.currentTime;
+      CHORDS[ci % CHORDS.length].forEach((freq, idx) => {
         const o = actx.createOscillator(), g = actx.createGain();
-        o.type = "sine"; o.frequency.value = freq;
-        g.gain.setValueAtTime(0.0005, actx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.035, actx.currentTime + 0.18);
-        g.gain.exponentialRampToValueAtTime(0.0005, actx.currentTime + 2.4);
-        o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 2.5);
+        o.type = idx === 0 ? "triangle" : "sine"; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0005, now);
+        g.gain.exponentialRampToValueAtTime(0.11, now + 0.16);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + 2.4);
+        o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now + 2.5);
       });
       ci++;
       tm = setTimeout(playChord, 2550);
     }
     function toggleMusic() {
       playing = !playing;
-      $("play-bar-btn").textContent = playing ? "Pause" : "Play";
-      $("music-toggle").textContent = playing ? "Pause soundtrack" : "Play soundtrack";
-      if (customAud) { playing ? customAud.play() : customAud.pause(); }
-      else if (playing) playChord();
-      else clearTimeout(tm);
+      if ($("play-bar-btn")) $("play-bar-btn").textContent = playing ? "Pause" : "Play";
+      if ($("music-toggle")) $("music-toggle").textContent = playing ? "Pause soundtrack" : "Play soundtrack";
+      if ($("at-disc")) $("at-disc").classList.toggle("vinyl-paused", !playing);
+      if ($("at-disc-btn")) $("at-disc-btn").textContent = playing ? "Pause Record" : "Spin Record";
+      if (customAud) {
+        if (playing) customAud.play().catch(() => { playing = false; if ($("track-state")) $("track-state").textContent = "Tap Play to start audio"; });
+        else customAud.pause();
+      } else if (playing) {
+        clearTimeout(tm);
+        playChord();
+      } else {
+        clearTimeout(tm);
+      }
     }
     $("play-bar-btn").addEventListener("click", toggleMusic);
     $("music-toggle").addEventListener("click", toggleMusic);
@@ -3530,7 +3545,7 @@
     $("at-gl-btn").addEventListener("click", () => { glB = 5.5; });
 
     // 6. Vinyl Turntable
-    $("at-disc-btn").addEventListener("click", () => { toggleMusic(); $("at-disc").classList.toggle("vinyl-paused", !playing); $("at-disc-btn").textContent = playing ? "Pause Record" : "Spin Record"; });
+    $("at-disc-btn").addEventListener("click", toggleMusic);
 
     // 7. Shooting Stars + 8. Lanterns + 9. Kaleidoscope
     const sC = $("at-stars"), sX = sC.getContext("2d"); let sN = 0, sM = [], sPts = [];
@@ -3831,13 +3846,13 @@
 
     function playUnsealChime() {
       try {
-        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        ensureActx();
         const t = actx.currentTime;
         [261.63, 329.63, 392.0, 523.25].forEach((freq, i) => {
           const o = actx.createOscillator(), g = actx.createGain();
           o.type = "triangle"; o.frequency.value = freq;
           g.gain.setValueAtTime(0.001, t + i * 0.08);
-          g.gain.exponentialRampToValueAtTime(0.06, t + i * 0.08 + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.11, t + i * 0.08 + 0.04);
           g.gain.exponentialRampToValueAtTime(0.0008, t + i * 0.08 + 1.1);
           o.connect(g); g.connect(actx.destination);
           o.start(t + i * 0.08); o.stop(t + i * 0.08 + 1.15);
@@ -3846,6 +3861,7 @@
     }
     function openFolio() {
       playUnsealChime();
+      if (!playing) toggleMusic();
       document.body.style.overflow = "";
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
       $("folio-gate").classList.add("opened");
