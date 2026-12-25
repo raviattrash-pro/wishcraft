@@ -393,16 +393,22 @@
         radial-gradient(700px circle at 80% 38%, rgba(138, 102, 168, 0.1), transparent 58%) !important;
     }
     /* === SENSORY VOL 2: WAX, PLANE, BREATH, COMPASS === */
-    @keyframes planeFold {
-      0% { transform: perspective(600px) rotateX(0deg) scale(1); }
-      100% { transform: perspective(600px) rotateX(22deg) rotateZ(-8deg) scale(0.76); clip-path: polygon(0% 50%, 100% 0%, 72% 50%, 100% 100%); }
+    #s2-plane {
+      clip-path: polygon(0% 0%, 100% 0%, 100% 50%, 100% 100%, 0% 100%);
+      transition: transform 520ms var(--ease), clip-path 520ms var(--ease), opacity 420ms ease;
+    }
+    #s2-plane.plane-folded {
+      transform: perspective(600px) rotateX(18deg) rotateZ(-8deg) scale(0.84);
+      clip-path: polygon(0% 50%, 100% 0%, 74% 50%, 100% 100%, 0% 50%);
     }
     @keyframes planeFly {
-      0% { transform: translate(0, 0) rotate(-8deg) scale(0.76); opacity: 1; }
-      100% { transform: translate(190px, -110px) rotate(-22deg) scale(0.45); opacity: 0; }
+      0% { transform: translate(0, 0) rotate(-8deg) scale(0.84); opacity: 1; }
+      100% { transform: translate(190px, -110px) rotate(-24deg) scale(0.42); opacity: 0; }
     }
-    .plane-folded { animation: planeFold 580ms var(--ease) forwards; }
-    .plane-launched { animation: planeFly 1100ms var(--ease) forwards; }
+    #s2-plane.plane-launched {
+      clip-path: polygon(0% 50%, 100% 0%, 74% 50%, 100% 100%, 0% 50%);
+      animation: planeFly 1050ms var(--ease) forwards;
+    }
     .wax-blob {
       transition: transform 650ms var(--ease), border-radius 650ms var(--ease), box-shadow 500ms var(--ease);
     }
@@ -4655,18 +4661,30 @@
 
     // 22. Tactile Paper-Plane Fold & Launch
     const pl = $("s2-plane");
+    let plBusy = false;
     $("s2-plane-fold").addEventListener("click", () => {
+      if (plBusy) return;
       pl.classList.remove("plane-launched");
-      pl.classList.add("plane-folded");
-      $("s2-plane-txt").textContent = "Ready";
+      const folded = pl.classList.toggle("plane-folded");
+      $("s2-plane-txt").textContent = folded ? "Folded" : "A bright year ahead";
     });
     $("s2-plane-go").addEventListener("click", () => {
+      if (plBusy) return;
+      plBusy = true;
+      const alreadyFolded = pl.classList.contains("plane-folded");
+      pl.classList.remove("plane-launched");
       pl.classList.add("plane-folded");
-      setTimeout(() => pl.classList.add("plane-launched"), 60);
+      $("s2-plane-txt").textContent = "Launching…";
       setTimeout(() => {
-        pl.classList.remove("plane-folded", "plane-launched");
-        $("s2-plane-txt").textContent = "Wish sent.";
-      }, 1250);
+        void pl.offsetWidth;
+        pl.classList.add("plane-launched");
+        playCrystalTone(659.25, 0.8);
+        setTimeout(() => {
+          pl.classList.remove("plane-folded", "plane-launched");
+          $("s2-plane-txt").textContent = "Wish sent.";
+          plBusy = false;
+        }, 1100);
+      }, alreadyFolded ? 40 : 420);
     });
 
     // === SENSORY RITUALS VOL. III JS (ITEMS 23–30) ===
