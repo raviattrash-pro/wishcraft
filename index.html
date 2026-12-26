@@ -171,6 +171,62 @@
       background: var(--brass);
     }
 
+
+    /* === UNIFIED DESIGN SYSTEM TOKENS (USABILITY & CONSISTENCY) === */
+    /* Minimum readable micro-copy floor (>=12px) for Issues #2, #7, #10, #11, #12, #13 */
+    .text-\[9px\], .text-\[10px\], .text-\[11px\] { font-size: 12px !important; line-height: 1.45 !important; }
+    #cv-stage span, #eyebrow, #nc-label, #s3-type-out { font-size: 12px !important; }
+
+    /* Consolidated text color palette for Issue #8 */
+    .text-\[\#7c746c\], .text-\[\#8f867c\], .text-\[\#b9b0a5\], .text-\[\#b8afa5\] { color: #a39a90 !important; }
+    .text-\[\#d6cec3\] { color: #f3efe9 !important; }
+
+    /* Consolidated border radii for Issue #9 */
+    .rounded-\[12px\], .rounded-\[14px\] { border-radius: 12px !important; }
+    .rounded-\[16px\], .rounded-\[18px\], .rounded-\[20px\], .rounded-\[22px\], .rounded-\[24px\] { border-radius: 16px !important; }
+
+    /* Cohesive button baseline for Issue #1 & #6 */
+    button { transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease; }
+    button:focus-visible { outline: 2px solid #c9a66b; outline-offset: 2px; }
+
+    /* Clear active Occasion tab state for Issue #16 */
+    .occ-tab { padding: 4px 10px; border-radius: 4px; }
+    .occ-tab.active { color: #e9d5b1 !important; background: rgba(201, 166, 107, 0.14); border-bottom: 2px solid #c9a66b; }
+    .occ-tab.active::after { display: none; }
+
+    /* Sticky floating chapter jump rail for Issue #5 */
+    #chapter-rail {
+      position: fixed;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 45;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px 8px;
+      border-radius: 12px;
+      background: rgba(18, 15, 13, 0.88);
+      border: 1px solid rgba(201, 166, 107, 0.28);
+      backdrop-filter: blur(8px);
+    }
+    @media (min-width: 1280px) { #chapter-rail { display: flex; } }
+    #chapter-rail a {
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #a39a90;
+      padding: 5px 10px;
+      border-radius: 6px;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+    #chapter-rail a:hover, #chapter-rail a.cr-active {
+      color: #e9d5b1;
+      background: rgba(201, 166, 107, 0.16);
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .rev { opacity: 1; transform: none; }
     }
@@ -658,7 +714,7 @@
         <button id="lb-prev" type="button" class="uppercase tracking-[0.18em] text-[#c9a66b] hover:text-white border border-[#c9a66b]/35 px-4 py-1.5">← Prev</button>
         <div class="text-center">
           <p id="lb-cap" class="serif italic text-base text-[#f3efe9]"></p>
-          <p id="lb-idx" class="text-[10px] uppercase tracking-[0.2em] text-[#7c746c] mt-0.5"></p>
+          <p id="lb-idx" class="text-xs uppercase tracking-[0.16em] text-[#7c746c] mt-0.5"></p>
         </div>
         <button id="lb-next" type="button" class="uppercase tracking-[0.18em] text-[#c9a66b] hover:text-white border border-[#c9a66b]/35 px-4 py-1.5">Next →</button>
       </div>
@@ -666,6 +722,15 @@
   </div>
 
   <!-- Minimalist Editorial Navigation -->
+  <nav id="chapter-rail" aria-label="Chapter jump navigation">
+    <a href="#hero">Top</a>
+    <a href="#film">Reels</a>
+    <a href="#nostalgia-vault">Nostalgia</a>
+    <a href="#letter">Letter</a>
+    <a href="#atelier">Atelier</a>
+    <a href="#cake-ritual">Cake</a>
+    <a href="#collage-studio">Collage</a>
+  </nav>
   <header class="sticky top-0 z-40 border-b border-white/8 backdrop-blur-xl bg-[#0b0908]/82">
     <div class="max-w-5xl mx-auto px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
       <div class="serif text-base tracking-wide text-[#f3efe9]">
@@ -1638,6 +1703,13 @@
           </div>
         </div>
 
+        <div id="at-filter-bar" class="flex flex-wrap gap-2 text-xs uppercase tracking-[0.14em]" role="group" aria-label="Filter keepsake objects">
+          <button type="button" data-at-cat="all" class="at-cat-btn min-h-[36px] px-3.5 py-1.5 rounded-md border border-[#c9a66b] bg-[#c9a66b]/15 text-[#e9d5b1]">All Objects</button>
+          <button type="button" data-at-cat="0" class="at-cat-btn min-h-[36px] px-3.5 py-1.5 rounded-md border border-white/15 text-[#a39a90] hover:text-[#f3efe9]">3D Objects</button>
+          <button type="button" data-at-cat="1" class="at-cat-btn min-h-[36px] px-3.5 py-1.5 rounded-md border border-white/15 text-[#a39a90] hover:text-[#f3efe9]">Art &amp; Motion</button>
+          <button type="button" data-at-cat="2" class="at-cat-btn min-h-[36px] px-3.5 py-1.5 rounded-md border border-white/15 text-[#a39a90] hover:text-[#f3efe9]">Canvas &amp; Sky</button>
+          <button type="button" data-at-cat="3" class="at-cat-btn min-h-[36px] px-3.5 py-1.5 rounded-md border border-white/15 text-[#a39a90] hover:text-[#f3efe9]">Playful</button>
+        </div>
         <!-- 3D Fine-Art Photo Cube + 3D Pop-Up Card + 3D Velvet Ring Box -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div class="gallery-frame p-7 flex flex-col items-center justify-between text-center gap-5">
@@ -3815,6 +3887,48 @@
         });
       }, { passive: true });
     }
+
+    // Atelier progressive-disclosure filter (Issue #3)
+    const atGrids = [...document.querySelectorAll("#atelier > div.grid")];
+    document.querySelectorAll(".at-cat-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cat = btn.dataset.atCat;
+        document.querySelectorAll(".at-cat-btn").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("border-[#c9a66b]", on);
+          b.classList.toggle("bg-[#c9a66b]/15", on);
+          b.classList.toggle("text-[#e9d5b1]", on);
+          b.classList.toggle("border-white/15", !on);
+          b.classList.toggle("text-[#a39a90]", !on);
+        });
+        atGrids.forEach((g, i) => g.classList.toggle("hidden", cat !== "all" && String(i) !== cat));
+      });
+    });
+
+    // Active state aria-pressed on Occasion tabs (Issue #16)
+    document.querySelectorAll(".occ-tab").forEach((b) => {
+      b.setAttribute("aria-pressed", b.classList.contains("active") ? "true" : "false");
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".occ-tab").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+      });
+    });
+
+    // Active highlight on sticky chapter jump rail (Issue #5)
+    const railLinks = [...document.querySelectorAll("#chapter-rail a")];
+    if (railLinks.length) {
+      const railObs = new IntersectionObserver((es) => {
+        es.forEach((e) => {
+          if (!e.isIntersecting) return;
+          const id = "#" + e.target.id;
+          railLinks.forEach((a) => a.classList.toggle("cr-active", a.getAttribute("href") === id));
+        });
+      }, { rootMargin: "-35% 0px -55% 0px" });
+      railLinks.forEach((a) => {
+        const el = document.querySelector(a.getAttribute("href"));
+        if (el) railObs.observe(el);
+      });
+    }
+
     // === LUXURY 3D ATELIER JS ===
     // 1. 3D Photo Cube
     let cx = -14, cy = 0, cD = false, lx = 0, ly = 0, cA = true;
@@ -4352,12 +4466,13 @@
         card.className = "gallery-frame p-6 flex flex-col justify-between gap-5";
         card.style.borderColor = seen ? "rgba(201,166,107,0.52)" : "";
 
+        card.className = (card.className ? card.className + " " : "") + "rounded-xl border border-[#c9a66b]/25 bg-[#120f0d] p-5 flex flex-col justify-between gap-4";
         const top = document.createElement("div");
         top.className = "space-y-3";
         top.innerHTML = `
           <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.2em]">
             <span class="text-[#c9a66b]">${it.code} · ${it.cat}</span>
-            <span class="text-[#7c746c]">${it.date || "Archived"}</span>
+            <span class="text-[#a39a90]">${it.date || "Archived"}</span>
           </div>
           <h3 class="serif text-xl text-[#f3efe9] font-normal"></h3>
           <p class="text-xs sm:text-[13px] leading-relaxed text-[#b9b0a5]"></p>`;
@@ -4365,12 +4480,12 @@
         top.querySelector("p").textContent = it.note;
 
         const bot = document.createElement("div");
-        bot.className = "pt-3 border-t border-white/8 flex items-center justify-between gap-3 text-[10px] uppercase tracking-[0.16em]";
+        bot.className = "pt-3 mt-1 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs uppercase tracking-[0.12em]";
 
         const toggleBtn = document.createElement("button");
         toggleBtn.type = "button";
-        toggleBtn.className = seen ? "text-[#e9d5b1]" : "text-[#a39a90] hover:text-white";
-        toggleBtn.textContent = seen ? "Remembered ✓" : "Mark Remembered";
+        toggleBtn.className = seen ? "min-h-[44px] px-3.5 py-2 rounded-md border border-[#c9a66b]/60 bg-[#c9a66b]/15 text-[#e9d5b1] font-medium" : "min-h-[44px] px-3.5 py-2 rounded-md border border-white/20 bg-white/[0.04] text-[#f3efe9] hover:border-[#c9a66b]";
+        toggleBtn.textContent = seen ? "♥ Remembered" : "♡ Mark Remembered";
         toggleBtn.addEventListener("click", () => {
           nvSeen[it.id] = !nvSeen[it.id];
           try { localStorage.setItem(NV_SEEN_KEY, JSON.stringify(nvSeen)); } catch {}
@@ -4382,7 +4497,7 @@
         if (it.target) {
           const jumpBtn = document.createElement("button");
           jumpBtn.type = "button";
-          jumpBtn.className = "text-[#c9a66b] hover:text-[#f3efe9] border-b border-[#c9a66b]/45 pb-0.5";
+          jumpBtn.className = "min-h-[44px] px-3.5 py-2 rounded-md border border-[#c9a66b]/45 text-[#e9d5b1] hover:bg-[#c9a66b]/15";
           jumpBtn.textContent = `${it.cta || "Revisit"} →`;
           jumpBtn.addEventListener("click", () => {
             nvSeen[it.id] = true;
