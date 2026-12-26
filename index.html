@@ -727,28 +727,43 @@
         </label>
       </div>
 
-      <!-- Shareable Media URLs (Transferred via #w= Link & QR Code) -->
+      <!-- Shareable Media URLs + Direct Local Upload to Cloudinary (Transferred via #w= Link & QR Code) -->
       <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs pt-3 border-t border-white/8">
-        <label class="block">
-          <span class="uppercase tracking-[0.14em] text-[#a39a90] block mb-1">Photo 1 URL</span>
+        <div class="block space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="uppercase tracking-[0.14em] text-[#a39a90]">Photo 1</span>
+            <label class="cursor-pointer px-2 py-0.5 rounded-full border border-[#c9a66b]/50 text-[9px] uppercase tracking-[0.14em] text-[#e9d5b1] hover:bg-[#c9a66b]/15">Upload<input type="file" accept="image/*" class="hidden media-up" data-target="in-p1" data-kind="photo" data-idx="0" /></label>
+          </div>
           <input id="in-p1" type="url" placeholder="https://.../photo1.jpg" class="w-full bg-transparent border-b border-white/20 focus:border-[#c9a66b] py-1 text-xs text-white focus:outline-none" />
-        </label>
-        <label class="block">
-          <span class="uppercase tracking-[0.14em] text-[#a39a90] block mb-1">Photo 2 URL</span>
+        </div>
+        <div class="block space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="uppercase tracking-[0.14em] text-[#a39a90]">Photo 2</span>
+            <label class="cursor-pointer px-2 py-0.5 rounded-full border border-[#c9a66b]/50 text-[9px] uppercase tracking-[0.14em] text-[#e9d5b1] hover:bg-[#c9a66b]/15">Upload<input type="file" accept="image/*" class="hidden media-up" data-target="in-p2" data-kind="photo" data-idx="1" /></label>
+          </div>
           <input id="in-p2" type="url" placeholder="https://.../photo2.jpg" class="w-full bg-transparent border-b border-white/20 focus:border-[#c9a66b] py-1 text-xs text-white focus:outline-none" />
-        </label>
-        <label class="block">
-          <span class="uppercase tracking-[0.14em] text-[#a39a90] block mb-1">Photo 3 URL</span>
+        </div>
+        <div class="block space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="uppercase tracking-[0.14em] text-[#a39a90]">Photo 3</span>
+            <label class="cursor-pointer px-2 py-0.5 rounded-full border border-[#c9a66b]/50 text-[9px] uppercase tracking-[0.14em] text-[#e9d5b1] hover:bg-[#c9a66b]/15">Upload<input type="file" accept="image/*" class="hidden media-up" data-target="in-p3" data-kind="photo" data-idx="2" /></label>
+          </div>
           <input id="in-p3" type="url" placeholder="https://.../photo3.jpg" class="w-full bg-transparent border-b border-white/20 focus:border-[#c9a66b] py-1 text-xs text-white focus:outline-none" />
-        </label>
-        <label class="block">
-          <span class="uppercase tracking-[0.14em] text-[#a39a90] block mb-1">Video URL (MP4)</span>
+        </div>
+        <div class="block space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="uppercase tracking-[0.14em] text-[#a39a90]">Video (MP4)</span>
+            <label class="cursor-pointer px-2 py-0.5 rounded-full border border-[#c9a66b]/50 text-[9px] uppercase tracking-[0.14em] text-[#e9d5b1] hover:bg-[#c9a66b]/15">Upload<input type="file" accept="video/mp4,video/*" class="hidden media-up" data-target="in-vid" data-kind="video" /></label>
+          </div>
           <input id="in-vid" type="url" placeholder="https://.../video.mp4" class="w-full bg-transparent border-b border-white/20 focus:border-[#c9a66b] py-1 text-xs text-white focus:outline-none" />
-        </label>
-        <label class="block">
-          <span class="uppercase tracking-[0.14em] text-[#a39a90] block mb-1">Song / Audio URL (MP3)</span>
+        </div>
+        <div class="block space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="uppercase tracking-[0.14em] text-[#a39a90]">Song (MP3)</span>
+            <label class="cursor-pointer px-2 py-0.5 rounded-full border border-[#c9a66b]/50 text-[9px] uppercase tracking-[0.14em] text-[#e9d5b1] hover:bg-[#c9a66b]/15">Upload<input type="file" accept="audio/*" class="hidden media-up" data-target="in-aud" data-kind="audio" /></label>
+          </div>
           <input id="in-aud" type="url" placeholder="https://.../song.mp3" class="w-full bg-transparent border-b border-white/20 focus:border-[#c9a66b] py-1 text-xs text-white focus:outline-none" />
-        </label>
+        </div>
       </div>
 
       <!-- Cloudinary Cloud Storage Settings (for automatic photo, video & audio sharing via #w= & QR) -->
@@ -2827,9 +2842,18 @@
     $("edit-btn").addEventListener("click", () => $("edit-panel").classList.toggle("hidden"));
     ["in-to", "in-from", "in-date", "in-sub", "in-letter1", "in-p1", "in-p2", "in-p3", "in-vid", "in-aud"].forEach((id) => { if ($(id)) $(id).addEventListener("input", syncAll); });
 
-    // Dedicated shareable link per person with ALL custom fields + hosted media URLs
-    function shareUrl() {
+    // Unique ID per wish so no two recipients ever share the same URL or QR code
+    function newWishUid() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID().slice(0, 8);
+      return Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6);
+    }
+    let currentWishUid = newWishUid();
+
+    // Dedicated shareable link per person with ALL custom fields + hosted media URLs + unique ID
+    function shareUrl(freshUid = false) {
+      if (freshUid) currentWishUid = newWishUid();
       return `${location.href.split("#")[0]}#w=${enc({
+        uid: currentWishUid,
         o: occ,
         n: $("in-to").value.trim(),
         f: $("in-from").value.trim(),
@@ -2848,6 +2872,38 @@
         aud: $("in-aud")?.value.trim() || ""
       })}`;
     }
+
+    // Direct local file upload buttons beside Photo 1-3, Video & Song (auto-saves to Cloudinary)
+    document.querySelectorAll(".media-up").forEach((inp) => {
+      inp.addEventListener("change", (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const targetId = inp.dataset.target;
+        const kind = inp.dataset.kind;
+        const stat = $("cld-stat");
+        if (stat) stat.textContent = `Uploading ${f.name} to Cloudinary…`;
+        const localUrl = URL.createObjectURL(f);
+        if (kind === "photo") {
+          const im = document.querySelectorAll("#photo-grid img")[Number(inp.dataset.idx)];
+          if (im) im.src = localUrl;
+        } else if (kind === "video") {
+          loadReelSlot(1, localUrl);
+        } else if (kind === "audio") {
+          try { if (customAud) customAud.pause(); customAud = new Audio(localUrl); customAud.loop = true; if ($("track-name")) $("track-name").textContent = f.name.replace(/\.[^.]+$/, ""); } catch {}
+        }
+        uploadToCloudinary(f, (url) => {
+          if ($(targetId)) $(targetId).value = url;
+          if (kind === "video") loadReelSlot(1, url);
+          if (kind === "audio") { try { if (customAud) customAud.pause(); customAud = new Audio(url); customAud.loop = true; } catch {} }
+          if (kind === "photo") {
+            const im = document.querySelectorAll("#photo-grid img")[Number(inp.dataset.idx)];
+            if (im) im.src = url;
+          }
+          if (stat) stat.textContent = `Saved to Cloudinary ✓ — click Copy Link or Show QR for a unique link.`;
+          syncAll();
+        });
+      });
+    });
 
     // Async image decoding & viewport-aware canvas loop helper for 60fps smoothness
     document.querySelectorAll("img").forEach((im, idx) => { im.decoding = "async"; if (idx > 2 && !im.loading) im.loading = "lazy"; });
@@ -3190,24 +3246,26 @@
       fb.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
     }
     $("qr-gen-btn").addEventListener("click", () => {
-      const u = shareUrl(); $("share-out").value = u;
+      const u = shareUrl(true); $("share-out").value = u;
       $("qr-panel").classList.remove("hidden");
       renderQrFor(u);
+      $("share-msg").textContent = `Unique QR · #${currentWishUid}`;
+      setTimeout(() => { $("share-msg").textContent = ""; }, 2800);
     });
     $("qr-dl").addEventListener("click", () => {
       const cvs = $("qr-cvs");
       if (cvs && !cvs.classList.contains("hidden")) {
-        const a = document.createElement("a"); a.href = cvs.toDataURL("image/png"); a.download = "keepsake-qr.png"; a.click();
+        const a = document.createElement("a"); a.href = cvs.toDataURL("image/png"); a.download = `keepsake-qr-${currentWishUid}.png`; a.click();
       }
     });
     $("copy-link").addEventListener("click", async () => {
-      const u = shareUrl(); $("share-out").value = u;
+      const u = shareUrl(true); $("share-out").value = u;
       renderQrFor(u);
-      try { await navigator.clipboard.writeText(u); $("share-msg").textContent = "Copied"; } catch { $("share-out").select(); $("share-msg").textContent = "Selected"; }
-      setTimeout(() => { $("share-msg").textContent = ""; }, 2400);
+      try { await navigator.clipboard.writeText(u); $("share-msg").textContent = `Copied · #${currentWishUid}`; } catch { $("share-out").select(); $("share-msg").textContent = `Unique · #${currentWishUid}`; }
+      setTimeout(() => { $("share-msg").textContent = ""; }, 2800);
     });
     $("wa-btn").addEventListener("click", () => {
-      const u = shareUrl(); $("share-out").value = u;
+      const u = shareUrl(true); $("share-out").value = u;
       renderQrFor(u);
       window.open(`https://wa.me/?text=${encodeURIComponent(`I made a private keepsake for you: ${u}`)}`, "_blank", "noopener,noreferrer");
     });
